@@ -31,6 +31,9 @@ logging.basicConfig(
 
 load_dotenv()
 
+# Initialize LangSmith integration for tracing (if enabled)
+from . import langsmith_integration
+
 # Build tools list conditionally based on RAG_CORPUS availability
 tools = []
 rag_corpus = os.environ.get("RAG_CORPUS")

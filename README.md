@@ -15,7 +15,7 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
 | **Tipo de Interação** | Conversacional                                                                                                                                                                                      |
 | **Complexidade**      | Intermediário                                                                                                                                                                                       |
 | **Tipo de Agente**    | Agente Único                                                                                                                                                                                        |
-| **Componentes**       | Ferramentas, RAG, Sistema de Fallback                                                                                                                                                              |
+| **Componentes**       | Ferramentas, RAG, Sistema de Fallback, Observabilidade (LangSmith)                                                                                                                                |
 | **Vertical**          | Horizontal                                                                                                                                                                                          |
 
 ### Arquitetura do Agente
@@ -58,6 +58,13 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
 - Segue diretrizes rigorosas para fornecer respostas factuais
 - Sistema de citações apropriado
 - Detecção de contexto conversacional vs. consultas específicas
+
+#### 📊 **Observabilidade com LangSmith** (NOVO)
+- Tracing automático de todas as interações do agente
+- Monitoramento de performance e latência
+- Debugging facilitado com visualização de chamadas
+- Dashboard centralizado para análise de conversas
+- Métricas de uso e qualidade das respostas
 
 #### 🚀 **Deploy em Produção**
 - Suporte a Vertex AI Agent Engine
@@ -309,6 +316,80 @@ uv run python test_fallback_simulation.py
 
 # Teste com API real
 uv run python test_fallback.py
+```
+
+## Observabilidade com LangSmith
+
+O agente está integrado com [LangSmith](https://smith.langchain.com) para tracing e observabilidade completa de todas as interações.
+
+### Configuração do LangSmith
+
+1. **Já está configurado!** As variáveis de ambiente já foram adicionadas ao `.env`:
+
+```bash
+# LangSmith Configuration
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=sua_langsmith_api_key_aqui
+LANGSMITH_PROJECT=seu_projeto_langsmith
+```
+
+**Nota:** Substitua `sua_langsmith_api_key_aqui` pela sua chave de API do LangSmith e `seu_projeto_langsmith` pelo nome do seu projeto.
+
+2. **Acesse o dashboard:**
+   - URL: https://smith.langchain.com
+   - Selecione seu projeto configurado em `LANGSMITH_PROJECT`
+
+### Como Usar o Tracing
+
+O tracing é **automático** quando `LANGSMITH_TRACING=true`. Todas as interações com o agente serão rastreadas.
+
+#### Método 1: Decorator @trace_agent_call
+
+```python
+from rag.langsmith_integration import trace_agent_call
+
+@trace_agent_call(name="minha_consulta", run_type="chain")
+async def processar_pergunta(pergunta: str):
+    # Seu código aqui
+    resultado = await agente.processar(pergunta)
+    return resultado
+```
+
+#### Método 2: Context Manager
+
+```python
+from rag.langsmith_integration import LangSmithTracer
+
+with LangSmithTracer("minha_operacao", inputs={"query": "teste"}):
+    resultado = executar_agente()
+    tracer.set_outputs(resultado)
+```
+
+### O que é Rastreado
+
+- ✅ **Entradas**: Todas as perguntas enviadas ao agente
+- ✅ **Saídas**: Respostas geradas pelo agente
+- ✅ **Latência**: Tempo de resposta de cada chamada
+- ✅ **Modelos**: Qual modelo Gemini foi usado (com fallback)
+- ✅ **Ferramentas**: Quais ferramentas RAG foram chamadas
+- ✅ **Erros**: Stack traces de qualquer erro
+
+### Dashboard do LangSmith
+
+No dashboard você pode:
+- 📊 Visualizar todas as conversas em tempo real
+- 🔍 Debugar interações específicas
+- 📈 Analisar métricas de performance
+- 🎯 Identificar padrões de uso
+- ⚠️ Monitorar taxas de erro
+
+### Desabilitar Tracing
+
+Para desabilitar o tracing, modifique no `.env`:
+
+```bash
+LANGSMITH_TRACING=false
 ```
 
 ## Fazendo Deploy do Agente
