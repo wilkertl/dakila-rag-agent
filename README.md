@@ -15,7 +15,7 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
 | **Tipo de Interação** | Conversacional                                                                                                                                                                                      |
 | **Complexidade**      | Intermediário                                                                                                                                                                                       |
 | **Tipo de Agente**    | Agente Único                                                                                                                                                                                        |
-| **Componentes**       | Ferramentas, RAG, Avaliação, Sistema de Fallback                                                                                                                                                   |
+| **Componentes**       | Ferramentas, RAG, Sistema de Fallback                                                                                                                                                              |
 | **Vertical**          | Horizontal                                                                                                                                                                                          |
 
 ### Arquitetura do Agente
@@ -41,7 +41,6 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
   4. `gemini-1.5-flash` (backup final)
 - Retry configurável: 2 tentativas por modelo
 - Logs detalhados de todas as tentativas
-- Documentação completa em [`MODEL_FALLBACK.md`](MODEL_FALLBACK.md)
 
 #### 📦 **Importação de Documentos do Google Cloud Storage** (NOVO)
 - Script `import_from_gcs.py` para importação em massa de documentos
@@ -59,12 +58,6 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
 - Segue diretrizes rigorosas para fornecer respostas factuais
 - Sistema de citações apropriado
 - Detecção de contexto conversacional vs. consultas específicas
-
-#### 🧪 **Sistema de Avaliação**
-- Framework de testes com `pytest`
-- Testes de trajetória de ferramentas
-- Testes de correspondência de respostas
-- Dados de teste em JSON
 
 #### 🚀 **Deploy em Produção**
 - Suporte a Vertex AI Agent Engine
@@ -90,8 +83,8 @@ Este diagrama descreve o fluxo de trabalho do agente, projetado para fornecer re
 1.  **Clone o Repositório:**
 
     ```bash
-    git clone https://github.com/google/adk-samples.git
-    cd adk-samples/python/agents/RAG
+    git clone https://github.com/wilkertl/dakila-rag-agent.git
+    cd dakila-rag-agent
     ```
 
 2.  **Instale as Dependências:**
@@ -308,12 +301,6 @@ manager = ModelFallbackManager(
 )
 ```
 
-### Documentação Completa
-
-Para informações detalhadas sobre o sistema de fallback, consulte:
-- **[MODEL_FALLBACK.md](MODEL_FALLBACK.md)** - Documentação completa
-- **[README_FALLBACK.md](README_FALLBACK.md)** - Guia de implementação
-
 ### Testes de Fallback
 
 ```bash
@@ -323,91 +310,6 @@ uv run python test_fallback_simulation.py
 # Teste com API real
 uv run python test_fallback.py
 ```
-
-## Avaliando o Agente
-
-O sistema possui dois métodos de avaliação complementares.
-
-### Método 1: Avaliação com ADK (Padrão)
-
-A avaliação pode ser executada do diretório `RAG` usando o módulo `pytest`:
-
-```bash
-uv sync --dev
-uv run pytest eval
-```
-
-**Framework de avaliação ADK:**
-
-1. **test_eval.py**: Script principal que orquestra o processo de avaliação usando o `AgentEvaluator` do Google ADK
-
-2. **conversation.test.json**: Contém sequências de casos de teste estruturados como conversação, incluindo:
-   - Consultas do usuário
-   - Uso esperado de ferramentas
-   - Respostas de referência
-
-3. **test_config.json**: Define critérios e limites de avaliação:
-   - `tool_trajectory_avg_score`: Mede o uso apropriado das ferramentas
-   - `response_match_score`: Mede a proximidade das respostas com as referências
-
-### Método 2: Avaliação com RAGAS (Recomendado para Dakila-AI)
-
-Integração com o framework RAGAS (Retrieval Augmented Generation Assessment) para avaliação avançada.
-
-**Instalação:**
-
-```bash
-# Instalar dependências de avaliação
-uv sync --dev
-```
-
-**Uso Básico:**
-
-```bash
-# Avaliar usando dataset padrão Dakila-AI
-uv run python eval/evaluator_integration.py
-
-# Avaliar com dataset customizado
-uv run python eval/evaluator_integration.py \
-    --input eval/data/meu_dataset.csv \
-    --output eval/data/meus_resultados.csv \
-    --threads 4 \
-    --metrics factual_correctness answer_relevancy
-```
-
-**Métricas RAGAS Disponíveis:**
-
-- **factual_correctness**: Verifica correção factual das respostas (0.0-1.0)
-- **answer_relevancy**: Mede relevância da resposta para a pergunta (0.0-1.0)
-- **context_recall**: Avalia completude do contexto recuperado (0.0-1.0)
-- **context_precision**: Mede precisão dos documentos recuperados (0.0-1.0)
-
-**Dataset de Exemplo:**
-
-Incluído em `eval/data/dakila_qa_dataset.csv` com 20 perguntas sobre:
-- Conceitos Dakila (Ratanabá, Urandir, Obeliscos Quânticos)
-- Documentos da biblioteca
-- Temas específicos (Energias Vibracionais, AQUADAKILA, etc.)
-
-**Formato do CSV:**
-
-```csv
-user_input,reference
-"O que é Ratanabá?","Ratanabá é uma antiga cidade..."
-"Quem é Urandir?","Urandir Fernandes de Oliveira..."
-```
-
-**Documentação Completa:**
-
-Para guia detalhado sobre o RAGAS evaluator, consulte: **[EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md)**
-
-**Vantagens do RAGAS:**
-- ✅ Métricas específicas para RAG
-- ✅ Avaliação de correção factual
-- ✅ Medição de relevância
-- ✅ Análise de contexto recuperado
-- ✅ Processamento paralelo
-- ✅ Integração direta com agente ADK
 
 ## Fazendo Deploy do Agente
 
@@ -555,24 +457,14 @@ RAG/
 │   ├── model_fallback.py     # Sistema de fallback de modelos
 │   └── shared_libraries/
 │       └── import_from_gcs.py # Script de importação GCS
-├── eval/
-│   ├── test_eval.py          # Testes de avaliação
-│   └── data/
-│       ├── conversation.test.json
-│       └── test_config.json
 ├── deployment/
 │   ├── deploy.py             # Script de deploy
 │   ├── run.py                # Teste do agente remoto
 │   └── grant_permissions.sh  # Script de permissões
 ├── tests/                    # Testes unitários
-├── test_direct.py            # Teste direto sem ADK
-├── test_fallback.py          # Teste do sistema de fallback
-├── test_fallback_simulation.py # Simulação de fallback
 ├── .env                      # Variáveis de ambiente
 ├── pyproject.toml            # Configuração do projeto
-├── README.md                 # Este arquivo
-├── MODEL_FALLBACK.md         # Documentação do fallback
-└── README_FALLBACK.md        # Guia de implementação
+└── README.md                 # Este arquivo
 ```
 
 ## Solução de Problemas
@@ -664,8 +556,7 @@ A importação de grandes quantidades de documentos pode ser lenta devido a:
 
 Para problemas ou dúvidas:
 1. Verifique os logs do sistema (nível INFO)
-2. Consulte a documentação específica (MODEL_FALLBACK.md para fallback)
-3. Verifique o Console do Google Cloud para status de quotas
+2. Verifique o Console do Google Cloud para status de quotas
 
 ## Melhorias Futuras
 
